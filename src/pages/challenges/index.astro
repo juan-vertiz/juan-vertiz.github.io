@@ -1,0 +1,11 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ChallengeList from '../../components/ChallengeList.astro';
+
+const pageTitle = 'Juan Vertiz | Automation Challenges';
+const allChallenges = await getCollection('challenges');
+---
+<BaseLayout pageTitle={pageTitle} activeItem="challenges">
+  <ChallengeList challenges={allChallenges.sort((a, b) => a.data.pubDate.getTime() - b.data.pubDate.getTime())}/>
+</BaseLayout>

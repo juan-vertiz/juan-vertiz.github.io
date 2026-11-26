@@ -1,0 +1,253 @@
+---
+const SLUG = 'form-race';
+const countries = ['Argentina', 'Brazil', 'Canada', 'Germany', 'India', 'Japan', 'Spain', 'United States'];
+const field = 'w-full bg-dark border border-light/40 px-3 py-2 text-light focus:border-primary focus:outline-none';
+const button = 'bg-primary text-dark px-4 py-2 font-bold hover:bg-primary/80 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+---
+<div class="flex flex-col gap-4 mb-16" data-challenge={SLUG}>
+  <div class="flex items-center justify-between gap-4 flex-wrap">
+    <h1 class="text-lg font-bold">Challenge: Form Race</h1>
+    <span id="solved-badge" data-testid="solved-badge" class="bg-primary text-dark px-2 text-sm font-bold" hidden>Solved</span>
+  </div>
+
+  <div id="post">
+    <p>
+      Fill in the form, accept the privacy policy and the terms of service, submit it, and type the token you receive
+      into the verification input. Sounds easy, right? You have <strong>5 seconds</strong>
+      from your first interaction with the form. That is too fast for a human. Automate it.
+    </p>
+    <h2>Rules</h2>
+    <ul>
+      <li>All fields are required, and both checkboxes must be checked.</li>
+      <li>The clock starts the first time you focus or type in the form.</li>
+      <li>The token is generated on every page load and only revealed after a valid submit.</li>
+      <li>Entering the right token in time marks the challenge as solved. The status is stored in your browser.</li>
+      <li>If time runs out or the token is wrong, press Reset to try again without reloading.</li>
+    </ul>
+    <details class="hints">
+      <summary>Hints</summary>
+      <ul>
+        <li>Every control has an accessible label and a <code>data-testid</code>.</li>
+        <li>The token is shown after submit, so you have to read it from the page and type it back.</li>
+        <li>Don't use fixed sleeps. Wait for the element you need.</li>
+      </ul>
+    </details>
+  </div>
+
+  <section aria-label="Challenge arena" class="relative mt-6 border-2 border-primary p-6 pt-8 flex flex-col gap-4">
+    <span class="absolute -top-3 left-4 bg-dark px-2 text-sm text-primary font-bold">◼ CHALLENGE ARENA</span>
+    <p id="timer" data-testid="timer" class="text-sm text-light/80">Time left: 10.0s (starts when you begin)</p>
+
+    <form id="challenge-form" novalidate class="flex flex-col gap-4">
+      <div class="flex flex-col gap-1">
+        <label for="full-name">Full name</label>
+        <input id="full-name" name="full-name" data-testid="full-name" type="text" autocomplete="off" class={field}>
+        <span class="text-caution text-sm" data-error-for="full-name" role="alert"></span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="email">Email</label>
+        <input id="email" name="email" data-testid="email" type="email" autocomplete="off" class={field}>
+        <span class="text-caution text-sm" data-error-for="email" role="alert"></span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="country">Country</label>
+        <select id="country" name="country" data-testid="country" class={field}>
+          <option value="">Select a country</option>
+          {countries.map(c => <option value={c}>{c}</option>)}
+        </select>
+        <span class="text-caution text-sm" data-error-for="country" role="alert"></span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="message">Message</label>
+        <textarea id="message" name="message" data-testid="message" rows="3" class={field}></textarea>
+        <span class="text-caution text-sm" data-error-for="message" role="alert"></span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="flex items-center gap-2">
+          <input id="privacy" name="privacy" data-testid="privacy" type="checkbox" class="accent-primary">
+          I have read and accept the privacy policy
+        </label>
+        <span class="text-caution text-sm" data-error-for="privacy" role="alert"></span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="flex items-center gap-2">
+          <input id="terms" name="terms" data-testid="terms" type="checkbox" class="accent-primary">
+          I accept the terms of service
+        </label>
+        <span class="text-caution text-sm" data-error-for="terms" role="alert"></span>
+      </div>
+      <div>
+        <button id="submit" data-testid="submit" type="submit" class={button}>Submit</button>
+      </div>
+    </form>
+
+    <div id="verify-panel" class="flex flex-col gap-3 border-t border-light/25 pt-4" hidden>
+      <p>Form accepted. Your token is: <code id="token" data-testid="token" class="text-secondary"></code></p>
+      <div class="flex flex-col gap-1">
+        <label for="token-input">Enter the token</label>
+        <input id="token-input" name="token-input" data-testid="token-input" type="text" autocomplete="off" class={field}>
+      </div>
+      <div>
+        <button id="verify" data-testid="verify" type="button" class={button}>Verify</button>
+      </div>
+    </div>
+
+    <p id="status" data-testid="status" role="status" aria-live="polite" class="empty:hidden"></p>
+    <button id="reset" data-testid="reset" type="button" class={`${button} self-start`} hidden>Reset</button>
+  </section>
+</div>
+
+<style>
+  .hints {
+    border-left: 0.25em solid var(--color-secondary);
+    padding: 0.5rem 1em;
+    margin-bottom: calc(var(--spacing) * 4);
+  }
+
+  .hints summary {
+    cursor: pointer;
+    color: var(--color-secondary);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+
+  .hints[open] summary {
+    margin-bottom: calc(var(--spacing) * 3);
+  }
+
+  .hints > :last-child {
+    margin-bottom: 0;
+  }
+</style>
+
+<script>
+  const SLUG = 'form-race';
+  const STORAGE_KEY = `challenge:${SLUG}`;
+  const TIME_LIMIT_MS = 5_000;
+
+  const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+  const form = $<HTMLFormElement>('#challenge-form');
+  const timerEl = $('#timer');
+  const statusEl = $('#status');
+  const verifyPanel = $('#verify-panel');
+  const tokenEl = $('#token');
+  const tokenInput = $<HTMLInputElement>('#token-input');
+  const verifyBtn = $<HTMLButtonElement>('#verify');
+  const submitBtn = $<HTMLButtonElement>('#submit');
+  const resetBtn = $<HTMLButtonElement>('#reset');
+  const solvedBadge = $('#solved-badge');
+
+  let token = '';
+  let deadline: number | null = null;
+  let interval: number | undefined;
+  let finished = false;
+
+  const generateToken = () =>
+    Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+
+  const setStatus = (message: string, kind: 'info' | 'error' | 'success' = 'info') => {
+    statusEl.textContent = message;
+    statusEl.className = `empty:hidden ${kind === 'error' ? 'text-caution' : kind === 'success' ? 'text-primary' : ''}`;
+  };
+
+  const timeLeft = () => (deadline === null ? TIME_LIMIT_MS : deadline - Date.now());
+  const renderTimer = () => {
+    timerEl.textContent = deadline === null
+      ? 'Time left: 10.0s (starts when you begin)'
+      : `Time left: ${(Math.max(0, timeLeft()) / 1000).toFixed(1)}s`;
+  };
+
+  const stopClock = () => {
+    clearInterval(interval);
+    interval = undefined;
+  };
+
+  const fail = (message: string) => {
+    finished = true;
+    stopClock();
+    renderTimer();
+    form.querySelectorAll<HTMLElement>('input, select, textarea, button').forEach(el => el.setAttribute('disabled', ''));
+    verifyBtn.disabled = true;
+    tokenInput.disabled = true;
+    setStatus(message, 'error');
+    resetBtn.hidden = false;
+  };
+
+  const startClock = () => {
+    if (deadline !== null || finished) return;
+    deadline = Date.now() + TIME_LIMIT_MS;
+    interval = window.setInterval(() => {
+      renderTimer();
+      if (timeLeft() <= 0) fail('Time is up. Press Reset to try again.');
+    }, 100);
+  };
+
+  const reset = () => {
+    stopClock();
+    form.reset();
+    form.querySelectorAll<HTMLElement>('input, select, textarea, button').forEach(el => el.removeAttribute('disabled'));
+    form.querySelectorAll<HTMLElement>('[data-error-for]').forEach(el => (el.textContent = ''));
+    tokenInput.value = '';
+    tokenInput.disabled = false;
+    verifyBtn.disabled = false;
+    verifyPanel.hidden = true;
+    tokenEl.textContent = '';
+    resetBtn.hidden = true;
+    deadline = null;
+    finished = false;
+    token = generateToken();
+    renderTimer();
+    setStatus('');
+  };
+
+  const validate = () => {
+    const data = new FormData(form);
+    const errors: Record<string, string> = {};
+    if (!String(data.get('full-name') ?? '').trim()) errors['full-name'] = 'Full name is required.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(data.get('email') ?? ''))) errors['email'] = 'Enter a valid email.';
+    if (!data.get('country')) errors['country'] = 'Select a country.';
+    if (!String(data.get('message') ?? '').trim()) errors['message'] = 'Message is required.';
+    if (!data.get('privacy')) errors['privacy'] = 'You must accept the privacy policy.';
+    if (!data.get('terms')) errors['terms'] = 'You must accept the terms of service.';
+    form.querySelectorAll<HTMLElement>('[data-error-for]').forEach(el => {
+      el.textContent = errors[el.dataset.errorFor!] ?? '';
+    });
+    return Object.keys(errors).length === 0;
+  };
+
+  form.addEventListener('focusin', startClock);
+  form.addEventListener('input', startClock);
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (finished) return;
+    if (timeLeft() <= 0) return fail('Time is up. Press Reset to try again.');
+    if (!validate()) {
+      setStatus('Please fix the errors above.', 'error');
+      return;
+    }
+    tokenEl.textContent = token;
+    verifyPanel.hidden = false;
+    submitBtn.disabled = true;
+    setStatus('Form accepted. Enter the token before time runs out.');
+  });
+
+  verifyBtn.addEventListener('click', () => {
+    if (finished) return;
+    if (timeLeft() <= 0) return fail('Time is up. Press Reset to try again.');
+    if (tokenInput.value.trim() !== token) return fail('Wrong token. Press Reset to try again.');
+    finished = true;
+    stopClock();
+    renderTimer();
+    localStorage.setItem(STORAGE_KEY, 'solved');
+    solvedBadge.hidden = false;
+    verifyBtn.disabled = true;
+    tokenInput.disabled = true;
+    setStatus('Challenge solved! Well done.', 'success');
+  });
+
+  resetBtn.addEventListener('click', reset);
+
+  solvedBadge.hidden = localStorage.getItem(STORAGE_KEY) !== 'solved';
+  reset();
+</script>

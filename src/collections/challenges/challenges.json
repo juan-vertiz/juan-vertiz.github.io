@@ -1,0 +1,13 @@
+[
+  {
+    "id": "form-race",
+    "title": "Form Race",
+    "description": "Fill a form, accept the terms and submit it before the clock runs out.",
+    "pubDate": "2026-11-25",
+    "image": {
+      "url": "/assets/images/2026-11-25.png",
+      "alt": "Form Race automation challenge"
+    },
+    "tags": ["automation challenge", "qa", "rpa", "forms"]
+  }
+]

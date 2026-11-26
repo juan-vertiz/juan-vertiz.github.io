@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+import ChallengeLayout from '../../layouts/ChallengeLayout.astro';
+
+export async function getStaticPaths() {
+  const challenges = await getCollection('challenges');
+  const modules = import.meta.glob('../../challenges/*.astro', { eager: true }) as Record<string, { default: any }>;
+  return challenges.map(challenge => ({
+    params: { slug: challenge.id },
+    props: {
+      challenge,
+      Challenge: modules[`../../challenges/${challenge.id}.astro`].default,
+    },
+  }));
+}
+
+const { challenge, Challenge } = Astro.props;
+---
+<ChallengeLayout frontmatter={challenge.data}>
+  <Challenge />
+</ChallengeLayout>

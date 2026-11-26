@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ChallengeCard from './ChallengeCard.astro';
+
+interface Props {
+  challenges: CollectionEntry<'challenges'>[];
+}
+
+const { challenges } = Astro.props;
+---
+<div class="flex flex-wrap gap-8 justify-center lg:justify-start">
+  {challenges.map(challenge => (
+    <ChallengeCard challenge={challenge}/>
+  ))}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-solved-badge]').forEach(badge => {
+    badge.hidden = localStorage.getItem(`challenge:${badge.dataset.solvedBadge}`) !== 'solved';
+  });
+</script>
