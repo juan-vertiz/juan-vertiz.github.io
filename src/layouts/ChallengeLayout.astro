@@ -3,8 +3,14 @@ import BaseLayout from './BaseLayout.astro';
 import '../styles/markdown.css';
 
 const { frontmatter } = Astro.props;
+
+const ogImage = {
+  title: frontmatter.title,
+  description: frontmatter.description,
+  url: new URL(frontmatter.image.url, Astro.site).href,
+};
 ---
-<BaseLayout pageTitle={`Juan Vertiz | ${frontmatter.title}`} activeItem="challenges">
+<BaseLayout pageTitle={`Juan Vertiz | ${frontmatter.title}`} activeItem="challenges" ogImage={ogImage}>
   <div class="max-w-4xl min-w-xs mx-auto">
     <img src={frontmatter.image.url} alt={frontmatter.image.alt} class="w-full mx-auto aspect-9/4 object-cover rounded-md my-6">
     <p class="italic text-sm mb-2">Posted on {frontmatter.pubDate.toLocaleDateString()}</p>
